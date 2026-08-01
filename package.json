@@ -1,6 +1,6 @@
 {
   "name": "site-manager-simulator",
-  "version": "0.1.0-proto",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "SITE COMMANDER / 현장소장 시뮬레이터 - 건설현장 경영 시뮬레이션 프로토타입 (수직 슬라이스)",

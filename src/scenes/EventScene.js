@@ -57,7 +57,12 @@ export function openEventScene(engine, eventId, onResolved) {
                 },
                 [
                   el('span', { class: 't', text: `${inv.done ? '✔ ' : ''}${inv.label}` }),
-                  el('span', { class: 'h', text: inv.done ? '확인 완료' : `체력 -${inv.staminaCost}` })
+                  el('span', {
+                    class: 'h',
+                    text: inv.done
+                      ? `확인 완료 · 전문 대응 ${view.actions.filter((a) => (a.requires || []).includes(inv.id)).length}개에 활용`
+                      : `체력 -${inv.staminaCost} · 확인하면 근거 있는 대응이 열립니다`
+                  })
                 ]
               )
             )
@@ -131,10 +136,16 @@ export function openEventScene(engine, eventId, onResolved) {
       body: [
         el('p', { class: 'muted', text: event.title }),
         el('p', { style: { fontWeight: '600' }, text: `→ ${event.actionLabel}` }),
-        el('p', { class: 'desc', text: result.result }),
-        metricDeltaEl(result.applied?.metrics, METRIC_LABELS),
+        el('div', { class: 'outcome-box' }, [
+          el('strong', { text: '즉시 결과' }),
+          el('p', { class: 'desc', text: result.result }),
+          metricDeltaEl(result.applied?.metrics, METRIC_LABELS)
+        ]),
         result.delayed && result.delayed.length
-          ? el('p', { class: 'faint', text: '이 선택의 여파는 며칠 뒤에 나타날 수 있습니다.' })
+          ? el('div', { class: 'delayed-warning', 'data-delayed-warning': '' }, [
+              el('strong', { text: '⏱ 후속 여파 예약' }),
+              el('span', { text: ` D+${Math.min(...result.delayed.map((d) => d.day))} 전후에 이 판단이 다시 문제로 돌아올 수 있습니다.` })
+            ])
           : null
       ],
       actions: [

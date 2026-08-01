@@ -12,7 +12,7 @@ import * as EventEngine from './EventEngine.js';
 import * as ScheduleEngine from './ScheduleEngine.js';
 import * as DocumentEngine from './DocumentEngine.js';
 import { pendingSummary } from './ConsequenceEngine.js';
-import { checkEnding, endingHighlights, endingStats } from './EndingEngine.js';
+import { checkEnding, endingAdvice, endingHighlights, endingStats } from './EndingEngine.js';
 import { EVENT_MAP } from '../data/events/index.js';
 import { ENDING_MAP } from '../data/endings.js';
 
@@ -210,7 +210,7 @@ export class GameEngine {
   endingReport() {
     const ending = this.ending() || checkEnding(this.state);
     if (!ending) return null;
-    return { ending, highlights: endingHighlights(this.state), stats: endingStats(this.state) };
+    return { ending, highlights: endingHighlights(this.state), stats: endingStats(this.state), advice: endingAdvice(this.state) };
   }
 
   /** 리뷰/디버그용 */

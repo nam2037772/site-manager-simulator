@@ -150,7 +150,8 @@ export class SiteScene {
               }
             }, [
               el('span', { class: 't', text: order.label }),
-              el('span', { class: 'h', text: order.desc })
+              el('span', { class: 'h', text: order.desc }),
+              metricDeltaEl(order.impact, METRIC_LABELS)
             ])
           )
         ])
@@ -190,11 +191,15 @@ export class SiteScene {
 
     nodes.push(
       el('div', { class: 'section' }, [
-        el('h2', { text: '현재 공정' }),
-        ...this.engine.scheduleView().slice(0, 5).map((t) => {
+        el('h2', { text: '현재 공정 · 다음 공정' }),
+        ...this.engine.scheduleView().slice(0, 5).map((t, index) => {
           const st = s.tasks[t.id];
-          return el('div', { class: 'list-row' }, [
-            el('span', { text: t.name }),
+          return el('div', { class: `list-row task-preview ${index === 0 ? 'current' : ''}`, 'data-task-preview': index === 0 ? 'current' : 'next' }, [
+            el('span', {}, [
+              el('span', { class: `badge ${index === 0 ? 'ok' : ''}`, text: index === 0 ? '현재' : `다음 ${index}` }),
+              ' ',
+              t.name
+            ]),
             el('span', { class: 'badge info', text: `${Math.round(st.progress * 100)}%` })
           ]);
         }),
@@ -362,7 +367,8 @@ export class SiteScene {
   autoOpenFirstEvent() {
     const s = this.engine.state;
     if (s.dayPhase === DAY_PHASE.EVENTS && s.todayQueue.length > 0) {
-      toast(`오늘 ${s.todayQueue.length}건의 사건이 발생했습니다.`);
+      const critical = s.todayQueue.filter((id) => EVENT_MAP[id]?.severity === 'critical').length;
+      toast(critical ? `긴급 사건 ${critical}건을 포함해 ${s.todayQueue.length}건이 발생했습니다.` : `오늘 ${s.todayQueue.length}건의 사건이 발생했습니다.`);
     }
   }
 }

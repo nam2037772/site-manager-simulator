@@ -19,7 +19,7 @@ export function renderStart(root, { storage, onNewGame, onContinue }) {
         el('h1', { text: 'SITE COMMANDER' }),
         el('p', { class: 'sub', text: '현장소장 시뮬레이터' }),
         el('p', { class: 'tag', text: `첫 캠페인 — ${CAMPAIGN.title}` }),
-        el('p', { class: 'faint', text: 'v0.1.0 프로토타입 (수직 슬라이스): 착공 준비 ~ 1층 골조' })
+        el('p', { class: 'faint', text: 'v1.0 · 첫 캠페인: 착공 준비 ~ 1층 골조' })
       ]),
 
       el('div', { class: 'panel' }, [

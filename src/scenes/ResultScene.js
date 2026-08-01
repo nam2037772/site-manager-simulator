@@ -119,7 +119,7 @@ export function openSettlement(engine, workResult, settleResult, onNext) {
 export function renderEnding(root, engine, { onRestart, onBackToTitle }) {
   const report = engine.endingReport();
   if (!report) return;
-  const { ending, highlights, stats } = report;
+  const { ending, highlights, stats, advice } = report;
 
   mount(
     root,
@@ -157,6 +157,17 @@ export function renderEnding(root, engine, { onRestart, onBackToTitle }) {
       ]),
 
       el('div', { class: 'panel' }, [
+        el('h2', { text: ending.kind === 'fail' ? '왜 실패했나 · 다음 플레이 힌트' : '다음 플레이에서 바꿔볼 것' }),
+        ...advice.map((item) =>
+          el('div', { class: 'advice-card', 'data-advice': item.key }, [
+            el('strong', { text: item.title }),
+            el('span', { class: 'badge warn', text: item.reason }),
+            el('p', { class: 'muted', text: item.hint })
+          ])
+        )
+      ]),
+
+      el('div', { class: 'panel' }, [
         el('h2', { text: '주요 결정' }),
         highlights.length
           ? el(
@@ -177,7 +188,7 @@ export function renderEnding(root, engine, { onRestart, onBackToTitle }) {
       ]),
 
       el('div', { class: 'panel' }, [
-        el('h2', { text: '이번 프로토타입의 범위' }),
+        el('h2', { text: '이번 캠페인의 범위' }),
         el('p', {
           class: 'muted',
           text: `구현 범위: ${phaseName(CAMPAIGN.prototypeScope.fromPhase)} ~ ${phaseName(

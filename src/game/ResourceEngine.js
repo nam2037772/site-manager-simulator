@@ -14,6 +14,7 @@ export const DAILY_ORDERS = [
     id: 'patrol',
     label: '현장 순찰',
     desc: '직접 돌면서 위험요인과 시공 상태를 본다. 체력을 많이 쓴다.',
+    impact: { safety: 3, quality: 2, stamina: -7 },
     apply(state) {
       applyMetrics(state, { safety: 3, quality: 2, stamina: -7 });
       state.flags['today.patrolled'] = true;
@@ -24,6 +25,7 @@ export const DAILY_ORDERS = [
     id: 'paperwork',
     label: '서류 처리',
     desc: '검측요청·자재승인·공문을 밀어붙인다. 문서 승인이 하루 빨라진다.',
+    impact: { trust: 1, stamina: -5 },
     apply(state) {
       applyMetrics(state, { trust: 1, stamina: -5 });
       state.flags['today.paperworkBoost'] = true;
@@ -34,6 +36,7 @@ export const DAILY_ORDERS = [
     id: 'order-materials',
     label: '자재 발주',
     desc: '철근·거푸집 재고를 보충한다. 원가가 조금 나빠진다.',
+    impact: { cost: -3, stamina: -2 },
     apply(state) {
       applyResources(state, { rebar: 16, formwork: 16, concrete: 2 });
       applyMetrics(state, { cost: -3, stamina: -2 });
@@ -44,6 +47,7 @@ export const DAILY_ORDERS = [
     id: 'rest',
     label: '휴식·정리',
     desc: '사무실에서 숨을 고른다. 체력을 회복하지만 공정이 조금 늦어진다.',
+    impact: { stamina: 14, schedule: -1 },
     apply(state) {
       applyMetrics(state, { stamina: 14, schedule: -1 });
       log(state, '오늘은 무리하지 않았다. 머리가 맑아졌다.', 'info');

@@ -39,7 +39,7 @@ export function renderDashboard(root, state, progress) {
         return el('div', { class: `metric ${level}`, title: METRIC_HINTS[key] }, [
           el('div', { class: 'lbl' }, [
             el('span', { text: METRIC_LABELS[key] }),
-            el('span', { class: 'val', text: String(Math.round(v)) })
+            el('span', { class: 'val', text: `${Math.round(v)}${level ? ` · ${level === 'critical' ? '위험' : '주의'}` : ''}` })
           ]),
           el('div', { class: 'bar' }, [
             el('i', { style: { width: `${v}%`, background: METRIC_VARS[key] } })

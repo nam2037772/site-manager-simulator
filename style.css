@@ -161,6 +161,8 @@ p { margin: 0.5rem 0; }
 .metric .bar > i { display: block; height: 100%; border-radius: 2px; transition: width 0.35s; }
 .metric.warn { border-color: #7a5a20; }
 .metric.critical { border-color: #7a2f2f; animation: pulse 1.6s infinite; }
+.metric.warn .val { color: var(--warn); }
+.metric.critical .val { color: var(--danger); }
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,107,107,0.35); } 50% { box-shadow: 0 0 0 4px rgba(255,107,107,0); } }
 
 /* ── 게임 본문 ───────────────────────────────────────── */
@@ -259,6 +261,7 @@ p { margin: 0.5rem 0; }
   padding: 0.45rem 0; border-bottom: 1px solid var(--line-soft); font-size: 0.88rem;
 }
 .list-row:last-child { border-bottom: 0; }
+.task-preview.current { background: rgba(95,208,168,0.07); margin-inline: -0.35rem; padding-inline: 0.35rem; border-radius: 7px; }
 
 .stack { display: flex; flex-direction: column; gap: 0.5rem; }
 .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -335,6 +338,13 @@ p { margin: 0.5rem 0; }
 .metric-delta span { padding: 0.05rem 0.4rem; border-radius: 5px; background: #131920; }
 .metric-delta .up { color: #9ae6c4; }
 .metric-delta .down { color: #ffb4b4; }
+.choice .metric-delta { margin-top: 0.35rem; }
+.outcome-box { margin-top: 0.7rem; padding: 0.75rem; border: 1px solid #395277; border-radius: 9px; background: rgba(127,178,255,0.07); }
+.outcome-box .desc { margin-bottom: 0.45rem; }
+.delayed-warning { margin-top: 0.7rem; padding: 0.65rem 0.75rem; border-left: 3px solid var(--warn); background: rgba(255,184,77,0.08); color: #f0dcb8; border-radius: 0 8px 8px 0; font-size: 0.88rem; }
+.advice-card { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.7rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line-soft); }
+.advice-card:last-child { border-bottom: 0; }
+.advice-card p { grid-column: 1 / -1; margin: 0; }
 
 /* ── 토스트 ──────────────────────────────────────────── */
 .toast {
@@ -371,6 +381,12 @@ table.data th { color: var(--text-faint); font-weight: 500; }
   .metrics { margin-left: 0; width: 100%; }
   .metric { flex: 1 1 calc(33.333% - 0.3rem); min-width: 0; }
   .dash-day .num { font-size: 1.2rem; }
+  button { min-height: 44px; }
+  .modal { max-height: calc(100dvh - 1rem); padding: 1rem; }
+  .overlay { padding: 0.5rem; align-items: flex-start; }
+  .choice { padding: 0.78rem 0.85rem; margin-bottom: 0.6rem; }
+  .advice-card { grid-template-columns: 1fr; }
+  .advice-card .badge { justify-self: start; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {

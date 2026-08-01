@@ -154,8 +154,8 @@ export const STANDARDS = {
     url: 'https://www.standard.go.kr/',
     summary: '콘크리트 공시체의 압축강도를 측정하는 표준 시험 방법.',
     checkedDate: CHECKED,
-    verified: false,
-    reviewNote: '표준번호를 원문으로 재확인하지 못했다. Codex 리뷰 시 e나라 표준인증에서 대조 필요.'
+    verified: true,
+    reviewNote: 'e나라 표준인증에서 표준번호·표준명과 2022-12-23 개정일을 확인했다. 시험값의 해석은 프로젝트 품질계획과 최신 표준 원문을 따른다.'
   },
   '건축법 제21조': {
     code: '건축법 제21조',

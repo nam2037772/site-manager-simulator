@@ -18,6 +18,7 @@ const args = process.argv.slice(2);
 const MAX_DAYS = Number((args.find((a) => a.startsWith('--days=')) || '--days=140').split('=')[1]);
 const HEADED = args.includes('--headed');
 const SHOTS = args.includes('--shots');
+const TARGET_URL = (args.find((a) => a.startsWith('--url=')) || '').slice(6);
 const SHOT_DIR = path.join(ROOT, 'screenshots');
 
 // ── playwright 로드 ──────────────────────────────────────────
@@ -89,6 +90,12 @@ async function shot(page, name) {
   if (!fs.existsSync(SHOT_DIR)) fs.mkdirSync(SHOT_DIR, { recursive: true });
   const file = path.join(SHOT_DIR, `${String(++shotIndex).padStart(2, '0')}-${name}.png`);
   await page.screenshot({ path: file });
+}
+
+async function fixedShot(page, name) {
+  if (!SHOTS) return;
+  if (!fs.existsSync(SHOT_DIR)) fs.mkdirSync(SHOT_DIR, { recursive: true });
+  await page.screenshot({ path: path.join(SHOT_DIR, `${name}.png`) });
 }
 
 async function readState(page) {
@@ -163,13 +170,21 @@ async function handleEvent(page, { reckless = false } = {}) {
   } else {
     await choices.nth(reckless ? 0 : n - 1).click();
     await page.waitForSelector('#overlay [data-action="result-continue"]', { state: 'visible' });
+    if (!handleEvent.resultShotTaken) {
+      handleEvent.resultShotTaken = true;
+      await fixedShot(page, 'event-result');
+    }
+    if (reckless && !handleEvent.delayedShotTaken && (await page.locator('#overlay [data-delayed-warning]').count()) > 0) {
+      handleEvent.delayedShotTaken = true;
+      await fixedShot(page, 'event-delayed-result');
+    }
     await page.click('#overlay [data-action="result-continue"]');
   }
   await page.waitForTimeout(20);
   return true;
 }
 
-async function playCampaign(page, { reckless = false, maxDays = MAX_DAYS, takeShots = false } = {}) {
+async function playCampaign(page, { reckless = false, processDocs = true, maxDays = MAX_DAYS, takeShots = false } = {}) {
   const stagesSeen = new Map();
   let dayCount = 0;
 
@@ -191,7 +206,7 @@ async function playCampaign(page, { reckless = false, maxDays = MAX_DAYS, takeSh
     }
 
     // 사무실 업무 (문서 제출)
-    if (!reckless && dayCount % 3 === 1) await doOfficeWork(page);
+    if (processDocs && dayCount % 3 === 1) await doOfficeWork(page);
 
     // 사건 처리
     for (let i = 0; i < 4; i++) {
@@ -231,8 +246,9 @@ async function playCampaign(page, { reckless = false, maxDays = MAX_DAYS, takeSh
     process.exit(2);
   }
   const { chromium, devices } = pw;
-  const { server, port } = await startServer();
-  const base = `http://127.0.0.1:${port}/`;
+  const local = TARGET_URL ? null : await startServer();
+  const server = local?.server || null;
+  const base = TARGET_URL || `http://127.0.0.1:${local.port}/`;
   log(`서버: ${base}`);
 
   const browser = await chromium.launch({ headless: !HEADED });
@@ -248,11 +264,16 @@ async function playCampaign(page, { reckless = false, maxDays = MAX_DAYS, takeSh
       if (m.type() === 'error') errors.push(m.text());
     });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on('response', (r) => {
+      if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`);
+    });
 
     await page.goto(base, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-action="new-game"]');
     await shot(page, 'start');
-    log('✔ 시작 화면 표시');
+    const startText = await page.locator('#scene-start').innerText();
+    if (!startText.includes('조작법') || !startText.includes('작업 진행')) failures.push('시작 화면에서 첫 행동 안내를 찾지 못했습니다.');
+    log('✔ 시작 화면 표시 · 조작 안내 확인');
 
     await page.click('[data-action="new-game"]');
     await page.waitForSelector('[data-action="meeting-done"]');
@@ -292,7 +313,9 @@ async function playCampaign(page, { reckless = false, maxDays = MAX_DAYS, takeSh
       await shot(page, 'ending');
       const endingTitle = await page.locator('#scene-ending .title-block .sub').textContent();
       results.desktop.endingTitle = endingTitle?.trim();
-      log(`✔ 엔딩 도달: ${endingTitle?.trim()}`);
+      results.desktop.adviceCards = await page.locator('#scene-ending [data-advice]').count();
+      if (results.desktop.adviceCards < 1) failures.push('엔딩에 다음 플레이 힌트가 없습니다.');
+      log(`✔ 엔딩 도달: ${endingTitle?.trim()} · 재도전 힌트 ${results.desktop.adviceCards}건`);
     } else {
       failures.push(`${MAX_DAYS}일 안에 엔딩에 도달하지 못했습니다. 진행률 ${(final.progress * 100).toFixed(1)}%`);
     }
@@ -312,24 +335,65 @@ async function playCampaign(page, { reckless = false, maxDays = MAX_DAYS, takeSh
 
     await ctx.close();
 
-    // ── 2. 모바일 뷰포트 스모크 ─────────────────────────
+    // ── 2. 위험 플레이 전체 캠페인 ──────────────────────
+    const rctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const rpage = await rctx.newPage();
+    const rErrors = [];
+    rpage.on('console', (m) => { if (m.type() === 'error') rErrors.push(m.text()); });
+    rpage.on('pageerror', (e) => rErrors.push(e.message));
+    rpage.on('response', (r) => { if (r.status() >= 400) rErrors.push(`http ${r.status()}: ${r.url()}`); });
+    await rpage.goto(base, { waitUntil: 'networkidle' });
+    await rpage.click('[data-action="new-game"]');
+    await rpage.click('[data-action="meeting-done"]');
+    await rpage.waitForSelector('#scene-game:not([hidden])');
+    const riskyRun = await playCampaign(rpage, { reckless: true, processDocs: true, maxDays: MAX_DAYS });
+    const riskyState = await readState(rpage);
+    const riskyEndingVisible = await rpage.locator('#scene-ending').isVisible();
+    const riskyEndingTitle = riskyEndingVisible ? (await rpage.locator('#scene-ending .title-block .sub').textContent())?.trim() : '';
+    results.reckless = { ...riskyState, days: riskyRun.dayCount, endingTitle: riskyEndingTitle, consoleErrors: rErrors };
+    if (!riskyEndingVisible) failures.push('위험 플레이가 엔딩에 도달하지 못했습니다.');
+    if (riskyEndingTitle === results.desktop.endingTitle) failures.push('신중·위험 플레이가 같은 엔딩에 도달했습니다.');
+    if (rErrors.length) failures.push(`위험 플레이 콘솔/네트워크 오류: ${rErrors.slice(0, 3).join(' | ')}`);
+    else log(`✔ 위험 플레이 다른 엔딩: ${riskyEndingTitle}`);
+    await rctx.close();
+
+    // ── 3. 모바일 뷰포트 상호작용 ───────────────────────
     const mctx = await browser.newContext({ ...devices['iPhone 13'] });
     const mpage = await mctx.newPage();
     const mErrors = [];
+    mpage.on('console', (m) => { if (m.type() === 'error') mErrors.push(m.text()); });
     mpage.on('pageerror', (e) => mErrors.push(e.message));
+    mpage.on('response', (r) => { if (r.status() >= 400) mErrors.push(`http ${r.status()}: ${r.url()}`); });
     await mpage.goto(base, { waitUntil: 'networkidle' });
     await mpage.click('[data-action="new-game"]');
     await mpage.click('[data-action="meeting:contract"]');
     await mpage.click('[data-action="meeting-done"]');
     await mpage.waitForSelector('#scene-game:not([hidden])');
     await mpage.click('[data-action="order:patrol"]');
+    let mobileEventTested = false;
+    if ((await mpage.locator('#side-panel .card.clickable[data-event]').count()) === 0) {
+      await mpage.evaluate(() => {
+        const app = window.SITE_COMMANDER;
+        app.engine.state.todayQueue = ['evt-rock-found'];
+        app.scene.refresh();
+      });
+    }
+    await handleEvent(mpage);
+    mobileEventTested = true;
+    const touchTargets = await mpage.evaluate(() =>
+      [...document.querySelectorAll('button:not([disabled])')]
+        .map((b) => b.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight)
+        .map((r) => r.height)
+    );
+    if (touchTargets.some((height) => height < 40)) failures.push('모바일에서 높이 40px 미만인 보이는 활성 버튼이 있습니다.');
     await mpage.click('[data-action="run-work"]');
     await mpage.waitForSelector('#overlay [data-action="next-day"]');
     await mpage.click('#overlay [data-action="next-day"]');
     await shot(mpage, 'mobile');
     const mState = await readState(mpage);
     const overflow = await mpage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-    results.mobile = { day: mState.day, horizontalOverflow: overflow, errors: mErrors };
+    results.mobile = { day: mState.day, horizontalOverflow: overflow, eventModalTested: mobileEventTested, minButtonHeight: Math.min(...touchTargets), errors: mErrors };
     if (mErrors.length) failures.push(`모바일 오류: ${mErrors.join(' | ')}`);
     log(`✔ 모바일(iPhone 13) 스모크 통과 — 가로 넘침: ${overflow ? '있음' : '없음'}`);
     await mctx.close();
@@ -353,7 +417,7 @@ async function playCampaign(page, { reckless = false, maxDays = MAX_DAYS, takeSh
     }
   } finally {
     await browser.close();
-    server.close();
+    server?.close();
   }
 
   log('\n=== 결과 ===');

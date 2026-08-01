@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SITE COMMANDER — 현장소장 시뮬레이터</title>
+<meta name="description" content="건설현장 경영 시뮬레이션 프로토타입. 3층 철근콘크리트 업무시설 신축공사." />
+<link rel="stylesheet" href="./style.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🏗</text></svg>" />
+</head>
+<body>
+  <div id="app">
+    <!-- 1. 시작 화면 -->
+    <section id="scene-start" class="scene" data-scene="start" hidden></section>
+
+    <!-- 2. 건축주·발주처 첫 미팅 -->
+    <section id="scene-meeting" class="scene" data-scene="meeting" hidden></section>
+
+    <!-- 3. 메인 게임 화면 -->
+    <section id="scene-game" class="scene scene-game" data-scene="game" hidden>
+      <header id="dashboard" class="dashboard"></header>
+
+      <div class="game-body">
+        <div class="site-panel">
+          <canvas id="site-canvas" aria-label="현장 전경"></canvas>
+          <div id="site-hud" class="site-hud"></div>
+        </div>
+        <aside id="side-panel" class="side-panel"></aside>
+      </div>
+
+      <nav id="tabbar" class="tabbar" role="tablist"></nav>
+    </section>
+
+    <!-- 4. 엔딩 -->
+    <section id="scene-ending" class="scene" data-scene="ending" hidden></section>
+  </div>
+
+  <!-- 모달(사건 / 결산 / 문서 상세 / 기준) -->
+  <div id="overlay" class="overlay" hidden></div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="./src/main.js"></script>
+  <noscript>
+    <p style="padding:2rem;color:#eee;background:#1a1e25">이 게임은 JavaScript 가 필요합니다.</p>
+  </noscript>
+</body>
+</html>
